@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON HUNT - Survie Ultime</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: #0f3460;
+            border: 3px solid #e94560;
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(15, 52, 96, 0.98) 0%, rgba(26, 26, 46, 0.98) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+        }
+        
+        #startScreen h1 {
+            font-size: 72px;
+            color: #00ff88;
+            text-shadow: 0 0 30px #00ff88, 0 0 60px #00ff88;
+            margin-bottom: 20px;
+            letter-spacing: 8px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #00ff88, 0 0 40px #00ff88; }
+            to { text-shadow: 0 0 30px #00ff88, 0 0 60px #00ff88, 0 0 80px #00ff88; }
+        }
+        
+        #startScreen .subtitle {
+            font-size: 24px;
+            color: #e94560;
+            margin-bottom: 50px;
+            letter-spacing: 4px;
+        }
+        
+        #startScreen input {
+            padding: 15px 30px;
+            font-size: 20px;
+            width: 350px;
+            max-width: 90%;
+            border: 3px solid #00ff88;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+        }
+        
+        #startScreen input:focus {
+            outline: none;
+            box-shadow: 0 0 20px #00ff88;
+            transform: scale(1.05);
+        }
+        
+        #startScreen button {
+            padding: 18px 60px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #e94560 0%, #ff6b81 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.5);
+        }
+        
+        #startScreen button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(233, 69, 96, 0.7);
+        }
+        
+        #startScreen button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .controls-info {
+            margin-top: 50px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 16px;
+            text-align: center;
+            line-height: 1.8;
+        }
+        
+        .controls-info div {
+            margin: 8px 0;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 60px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+        
+        #gameTitle {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            font-weight: bold;
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88, 0 0 40px #00ff88;
+            letter-spacing: 4px;
+            z-index: 10;
+        }
+        
+        .stat {
+            margin-bottom: 8px;
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 5px;
+            display: inline-block;
+        }
+        
+        #playerNameDisplay {
+            position: absolute;
+            top: 60px;
+            right: 150px;
+            color: #00ff88;
+            font-size: 18px;
+            padding: 5px 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            display: none;
+            z-index: 20;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        #gameOver h2 {
+            font-size: 48px;
+            color: #00ff88;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #00ff88;
+        }
+        
+        #gameOver button {
+            margin: 10px 5px;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        #gameOver button:hover {
+            background: #ff6b81;
+            transform: scale(1.1);
+        }
+        
+        #leaderboardBtn {
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            padding: 10px 20px;
+            background: rgba(0, 255, 136, 0.2);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            z-index: 10;
+        }
+        
+        #leaderboardBtn:hover {
+            background: rgba(0, 255, 136, 0.4);
+            transform: scale(1.05);
+        }
+        
+        #leaderboard {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            display: none;
+            z-index: 25;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        #leaderboard h2 {
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88;
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+        
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 15px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            color: white;
+            border-left: 4px solid #e94560;
+        }
+        
+        .leaderboard-entry.top3 {
+            background: rgba(233, 69, 96, 0.2);
+            border-left: 4px solid #00ff88;
+        }
+        
+        .rank {
+            font-weight: bold;
+            color: #00ff88;
+            min-width: 40px;
+        }
+        
+        .player-name {
+            flex-grow: 1;
+            margin: 0 15px;
+        }
+        
+        .score-value {
+            font-weight: bold;
+            color: #e94560;
+        }
+        
+        #closeLeaderboard {
+            margin-top: 20px;
+            padding: 10px 30px;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        #closeLeaderboard:hover {
+            background: #ff6b81;
+        }
+        
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 8px;
+        }
+        
+        .loading {
+            color: #00ff88;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <!-- Écran d'accueil -->
+        <div id="startScreen">
+            <h1>⚡ NEON HUNT ⚡</h1>
+            <p class="subtitle">SURVIE ULTIME</p>
+            
+            <input type="text" id="usernameInput" placeholder="Entre ton pseudo" maxlength="20" autocomplete="off">
+            
+            <button id="startButton" onclick="startGame()">🎮 COMMENCER</button>
+            
+            <div class="controls-info">
+                <div>🎯 <strong>OBJECTIF:</strong> Élimine un maximum d'ennemis</div>
+                <div>⌨️ <strong>DÉPLACEMENTS:</strong> ZQSD ou Flèches</div>
+                <div>🖱️ <strong>TIRER:</strong> Clic gauche de la souris</div>
+                <div>❤️ Tu perds 10 PV par contact avec un ennemi</div>
+            </div>
+        </div>
+        
+        <div id="gameTitle" style="display: none;">⚡ NEON HUNT ⚡</div>
+        
+        <div id="playerNameDisplay" style="display: none;">👤 <span id="currentPlayer"></span></div>
+        
+        <button id="leaderboardBtn" onclick="showLeaderboard()" style="display: none;">🏆 Classement</button>
+        
+        <div id="hud" style="display: none;">
+            <div class="stat">❤️ Vie: <span id="health">100</span></div>
+            <div class="stat">💀 Score: <span id="score">0</span></div>
+            <div class="stat">🎯 Ennemis: <span id="enemies">0</span></div>
+        </div>
+        
+        <div id="gameOver">
+            <h2>⚡ NEON HUNT ⚡</h2>
+            <p style="font-size: 20px; color: #e94560; margin: 10px 0;">GAME OVER</p>
+            <p style="font-size: 24px; margin: 20px 0;">Score Final: <span id="finalScore">0</span></p>
+            <p style="font-size: 18px;">Ennemis éliminés: <span id="finalKills">0</span></p>
+            <p id="saveStatus" style="margin-top: 15px; font-size: 14px; color: #00ff88;">✅ Score sauvegardé automatiquement !</p>
+            <div>
+                <button onclick="restartGame()">🔄 Rejouer</button>
+                <button onclick="showLeaderboard()">🏆 Classement</button>
+            </div>
+        </div>
+        
+        <div id="leaderboard">
+            <h2>🏆 TOP JOUEURS 🏆</h2>
+            <div id="leaderboardList" class="loading">Chargement...</div>
+            <button id="closeLeaderboard" onclick="hideLeaderboard()">Fermer</button>
+        </div>
+        
+        <div id="instructions" style="display: none;">
+            🎮 ZQSD ou Flèches pour bouger | Clic gauche pour tirer | Les ennemis te poursuivent !
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameRunning = false;
+        let gameStarted = false;
+        let score = 0;
+        let kills = 0;
+        let currentUsername = '';
+        
+        // Joueur
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            radius: 15,
+            health: 100,
+            speed: 4,
+            color: '#00ff88'
+        };
+        
+        // Contrôles
+        const keys = {};
+        const mouse = { x: 0, y: 0, clicked: false };
+        
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            // Démarrer avec Entrée depuis l'écran d'accueil
+            if (e.key === 'Enter' && !gameStarted) {
+                startGame();
+            }
+        });
+        window.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+        
+        canvas.addEventListener('mousedown', () => {
+            if (gameRunning) {
+                shootBullet();
+            }
+        });
+        
+        // Focus automatique sur l'input
+        document.getElementById('usernameInput').focus();
+        
+        // Démarrer le jeu
+        function startGame() {
+            const username = document.getElementById('usernameInput').value.trim();
+            
+            if (!username) {
+                alert('⚠️ Entre ton pseudo pour commencer !');
+                document.getElementById('usernameInput').focus();
+                return;
+            }
+            
+            currentUsername = username;
+            gameStarted = true;
+            gameRunning = true;
+            
+            // Cacher l'écran d'accueil
+            document.getElementById('startScreen').style.display = 'none';
+            
+            // Afficher les éléments de jeu
+            document.getElementById('gameTitle').style.display = 'block';
+            document.getElementById('playerNameDisplay').style.display = 'block';
+            document.getElementById('currentPlayer').textContent = currentUsername;
+            document.getElementById('leaderboardBtn').style.display = 'block';
+            document.getElementById('hud').style.display = 'block';
+            document.getElementById('instructions').style.display = 'block';
+            
+            // Réinitialiser le jeu
+            resetGameState();
+            
+            // Démarrer la boucle de jeu
+            gameLoop();
+        }
+        
+        function resetGameState() {
+            score = 0;
+            kills = 0;
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.health = 100;
+            enemies.length = 0;
+            bullets.length = 0;
+            frameCount = 0;
+            enemySpawnRate = 100;
+        }
+        
+        // Projectiles
+        const bullets = [];
+        const bulletSpeed = 8;
+        
+        function shootBullet() {
+            const dx = mouse.x - player.x;
+            const dy = mouse.y - player.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            bullets.push({
+                x: player.x,
+                y: player.y,
+                vx: (dx / dist) * bulletSpeed,
+                vy: (dy / dist) * bulletSpeed,
+                radius: 5,
+                color: '#ffff00'
+            });
+        }
+        
+        // Ennemis
+        const enemies = [];
+        let enemySpawnRate = 100;
+        let frameCount = 0;
+        
+        function spawnEnemy() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            
+            switch(side) {
+                case 0: x = Math.random() * canvas.width; y = -20; break;
+                case 1: x = canvas.width + 20; y = Math.random() * canvas.height; break;
+                case 2: x = Math.random() * canvas.width; y = canvas.height + 20; break;
+                case 3: x = -20; y = Math.random() * canvas.height; break;
+            }
+            
+            enemies.push({
+                x: x,
+                y: y,
+                radius: 12,
+                speed: 1 + Math.random() * 1.5,
+                health: 2,
+                color: '#e94560'
+            });
+        }
+        
+        // Mise à jour du joueur
+        function updatePlayer() {
+            if (keys['z'] || keys['arrowup']) player.y = Math.max(player.radius, player.y - player.speed);
+            if (keys['s'] || keys['arrowdown']) player.y = Math.min(canvas.height - player.radius, player.y + player.speed);
+            if (keys['q'] || keys['arrowleft']) player.x = Math.max(player.radius, player.x - player.speed);
+            if (keys['d'] || keys['arrowright']) player.x = Math.min(canvas.width - player.radius, player.x + player.speed);
+        }
+        
+        // Mise à jour des ennemis
+        function updateEnemies() {
+            enemies.forEach((enemy, index) => {
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                enemy.x += (dx / dist) * enemy.speed;
+                enemy.y += (dy / dist) * enemy.speed;
+                
+                // Collision avec le joueur
+                if (dist < player.radius + enemy.radius) {
+                    player.health -= 10;
+                    enemies.splice(index, 1);
+                    
+                    if (player.health <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+        }
+        
+        // Mise à jour des projectiles
+        function updateBullets() {
+            bullets.forEach((bullet, bIndex) => {
+                bullet.x += bullet.vx;
+                bullet.y += bullet.vy;
+                
+                // Supprimer si hors écran
+                if (bullet.x < 0 || bullet.x > canvas.width || 
+                    bullet.y < 0 || bullet.y > canvas.height) {
+                    bullets.splice(bIndex, 1);
+                    return;
+                }
+                
+                // Collision avec ennemis
+                enemies.forEach((enemy, eIndex) => {
+                    const dx = bullet.x - enemy.x;
+                    const dy = bullet.y - enemy.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < bullet.radius + enemy.radius) {
+                        enemy.health--;
+                        bullets.splice(bIndex, 1);
+                        
+                        if (enemy.health <= 0) {
+                            enemies.splice(eIndex, 1);
+                            score += 10;
+                            kills++;
+                        }
+                    }
+                });
+            });
+        }
+        
+        // Dessin
+        function draw() {
+            // Fond
+            ctx.fillStyle = '#0f3460';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Grille
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Projectiles
+            bullets.forEach(bullet => {
+                ctx.fillStyle = bullet.color;
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = bullet.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+            
+            // Ennemis
+            enemies.forEach(enemy => {
+                ctx.fillStyle = enemy.color;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = enemy.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // Contour
+                ctx.strokeStyle = '#ff6b81';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+            
+            // Joueur
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = player.color;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // Direction de visée
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+        }
+        
+        // HUD
+        function updateHUD() {
+            document.getElementById('health').textContent = Math.max(0, player.health);
+            document.getElementById('score').textContent = score;
+            document.getElementById('enemies').textContent = enemies.length;
+        }
+        
+        async function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalKills').textContent = kills;
+            document.getElementById('gameOver').style.display = 'block';
+            
+            // Sauvegarder automatiquement le score
+            await saveScoreAuto();
+        }
+        
+        // Système de sauvegarde automatique des scores
+        async function saveScoreAuto() {
+            try {
+                const scoreData = {
+                    name: currentUsername,
+                    score: score,
+                    kills: kills,
+                    timestamp: Date.now()
+                };
+                
+                // Récupérer les scores existants
+                let scores = [];
+                const savedScores = localStorage.getItem('neonhunt_scores');
+                if (savedScores) {
+                    scores = JSON.parse(savedScores);
+                }
+                
+                // Chercher le meilleur score du joueur actuel
+                const playerBestScore = scores.find(s => s.name === currentUsername);
+                
+                // Sauvegarder seulement si c'est un nouveau record pour ce joueur
+                if (!playerBestScore || score > playerBestScore.score) {
+                    // Retirer l'ancien score du joueur s'il existe
+                    scores = scores.filter(s => s.name !== currentUsername);
+                    
+                    // Ajouter le nouveau record
+                    scores.push(scoreData);
+                    
+                    // Garder seulement les 100 meilleurs scores
+                    scores.sort((a, b) => b.score - a.score);
+                    scores = scores.slice(0, 100);
+                    
+                    // Sauvegarder
+                    localStorage.setItem('neonhunt_scores', JSON.stringify(scores));
+                    
+                    document.getElementById('saveStatus').textContent = '🎉 Nouveau record personnel sauvegardé !';
+                    document.getElementById('saveStatus').style.color = '#00ff88';
+                } else {
+                    document.getElementById('saveStatus').textContent = `Ton meilleur score reste ${playerBestScore.score} pts`;
+                    document.getElementById('saveStatus').style.color = '#ffff00';
+                }
+                
+            } catch (error) {
+                console.error('Erreur sauvegarde:', error);
+                document.getElementById('saveStatus').textContent = '❌ Erreur lors de la sauvegarde';
+                document.getElementById('saveStatus').style.color = '#e94560';
+            }
+        }
+        
+        // Charger le classement
+        async function loadLeaderboard() {
+            const listEl = document.getElementById('leaderboardList');
+            listEl.innerHTML = '<p class="loading">Chargement des scores...</p>';
+            
+            try {
+                // Récupérer les scores depuis localStorage
+                const savedScores = localStorage.getItem('neonhunt_scores');
+                
+                if (!savedScores) {
+                    listEl.innerHTML = '<p style="color: #888; text-align: center; padding: 20px;">Aucun score enregistré pour le moment.<br>Sois le premier à marquer l\'histoire ! 🚀</p>';
+                    return;
+                }
+                
+                const scores = JSON.parse(savedScores);
+                
+                // Trier par score décroissant
+                scores.sort((a, b) => b.score - a.score);
+                
+                // Afficher top 20
+                const top20 = scores.slice(0, 20);
+                
+                if (top20.length === 0) {
+                    listEl.innerHTML = '<p style="color: #888;">Aucun score valide trouvé</p>';
+                    return;
+                }
+                
+                let html = '';
+                top20.forEach((entry, index) => {
+                    const rank = index + 1;
+                    const isTop3 = rank <= 3;
+                    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+                    const isCurrentPlayer = entry.name === currentUsername;
+                    
+                    html += `
+                        <div class="leaderboard-entry ${isTop3 ? 'top3' : ''}">
+                            <span class="rank">${medal} #${rank}</span>
+                            <span class="player-name">${entry.name}${isCurrentPlayer ? ' (Toi)' : ''}</span>
+                            <span class="score-value">${entry.score} pts</span>
+                        </div>
+                    `;
+                });
+                
+                listEl.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Erreur chargement leaderboard:', error);
+                listEl.innerHTML = '<p style="color: #e94560;">Erreur de chargement du classement</p>';
+            }
+        }
+        
+        function showLeaderboard() {
+            document.getElementById('leaderboard').style.display = 'block';
+            loadLeaderboard();
+        }
+        
+        function hideLeaderboard() {
+            document.getElementById('leaderboard').style.display = 'none';
+        }
+        
+        function restartGame() {
+            gameRunning = true;
+            resetGameState();
+            document.getElementById('gameOver').style.display = 'none';
+            gameLoop();
+        }
+        
+        // Boucle de jeu
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            frameCount++;
+            
+            // Spawn d'ennemis
+            if (frameCount % enemySpawnRate === 0) {
+                spawnEnemy();
+                if (enemySpawnRate > 30) enemySpawnRate--;
+            }
+            
+            updatePlayer();
+            updateEnemies();
+            updateBullets();
+            draw();
+            updateHUD();
+            
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
